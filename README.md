@@ -36,10 +36,12 @@ src/
     AdminMenu.jsx     admin: tabel menu (Read, Delete + modal konfirmasi)
     MenuFormPage.jsx  admin: Create (/admin/menu/baru) dan Update (/admin/menu/:id/edit)
     AdminCategories.jsx admin: CRUD kategori
+    AdminStats.jsx    admin: statistik penjualan (omzet, grafik, menu terlaris, jam tersibuk, unduh CSV)
+  components/BarChart.jsx  diagram batang
   notify.js           suara, getar, toast, notifikasi sistem
   components/AdminNotifier.jsx, CustomerNotifier.jsx   pemantau pesanan (polling 8 detik)
 ```
-Rute: `/` menu · `/pesanan/:code` status · `/admin/login` · `/admin` pesanan · `/admin/menu` · `/admin/menu/baru` · `/admin/menu/:id/edit` · `/admin/kategori`
+Rute: `/` menu · `/pesanan/:code` status · `/admin/login` · `/admin` pesanan · `/admin/menu` · `/admin/menu/baru` · `/admin/menu/:id/edit` · `/admin/kategori` · `/admin/statistik`
 
 ## Kesesuaian dengan spesifikasi UAS
 | Ketentuan | Di mana |
@@ -54,6 +56,7 @@ Rute: `/` menu · `/pesanan/:code` status · `/admin/login` · `/admin` pesanan 
 | Create (POST), Update (PATCH), Delete (DELETE) | `MenuFormPage.jsx`, `AdminMenu.jsx`, `AdminCategories.jsx` |
 | Update: ambil data per ID, isi form edit | `MenuFormPage.jsx` (`menu?id=eq.ID`) |
 | Modal Konfirmasi Hapus | `ConfirmModal.jsx` |
+| Bonus: Statistik penjualan admin | `AdminStats.jsx`, `BarChart.jsx` |
 | Bonus: Notifikasi pesanan (pembeli dan admin) | `notify.js`, `AdminNotifier.jsx`, `CustomerNotifier.jsx` |
 | Bonus: Upload gambar menu (Supabase Storage) | `MenuFormPage.jsx`, `api.js` (`uploadImage`) |
 | Bonus: Login/Auth, deploy publik (+PWA) | `Login.jsx`, `AdminLayout.jsx`, Vercel |

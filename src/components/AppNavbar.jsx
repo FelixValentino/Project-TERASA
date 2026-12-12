@@ -5,7 +5,7 @@ import { logout } from '../api.js'
 import NotifToggle from './NotifToggle.jsx'
 
 const PUBLIC_LINKS = [['/', 'Menu', true], ['/pesanan', 'Pesanan Saya', false]]
-const ADMIN_LINKS = [['/admin', 'Pesanan Masuk', true], ['/admin/menu', 'Menu', false], ['/admin/kategori', 'Kategori', false]]
+const ADMIN_LINKS = [['/admin', 'Pesanan Masuk', true], ['/admin/menu', 'Menu', false], ['/admin/kategori', 'Kategori', false], ['/admin/statistik', 'Statistik', false]]
 
 export default function AppNavbar({ admin = false }) {
   const navigate = useNavigate()

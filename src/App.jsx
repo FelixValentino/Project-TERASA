@@ -8,6 +8,7 @@ import AdminOrders from './pages/AdminOrders.jsx'
 import AdminMenu from './pages/AdminMenu.jsx'
 import MenuFormPage from './pages/MenuFormPage.jsx'
 import AdminCategories from './pages/AdminCategories.jsx'
+import AdminStats from './pages/AdminStats.jsx'
 import NotifToasts from './components/NotifToasts.jsx'
 
 // Navigasi multi-halaman dengan React Router
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="menu/baru" element={<MenuFormPage />} />
         <Route path="menu/:id/edit" element={<MenuFormPage />} />
         <Route path="kategori" element={<AdminCategories />} />
+        <Route path="statistik" element={<AdminStats />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
