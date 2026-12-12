@@ -1,61 +1,18 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Terasa – Pesan Makanan Kantin</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b57a7"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body><header class="hero"><div class="in"><div class="plaque">t.e.rasa</div><h1>Pesan dulu, ambil tanpa antre</h1>
-<button id="inst" class="btn s ylw" style="display:none">Pasang di HP</button><div id="ios" class="hint"></div></div></header>
-<div class="w">
-<div id="track"></div><div id="chips" class="chips"></div><div id="menu" class="grid"></div><div id="bar" class="bar" style="display:none"></div><div id="cart"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
-<script src="cats.js"></script>
-<script>
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const rp=n=>"Rp"+Number(n).toLocaleString("id-ID");
-let menu=[],cart={};
-const $=id=>document.getElementById(id);
-function el(t,a={},k=[]){const e=document.createElement(t);for(const x in a){if(x==="text")e.textContent=a[x];else if(x==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else e.setAttribute(x,a[x])}k.forEach(c=>c&&e.append(c));return e}
-const mkCode=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return "T-"+s};
-async function load(){const cd=await sb.from("categories").select("name").order("sort_order");if(cd.data&&cd.data.length)window.CATS=cd.data.map(x=>x.name);
-const{data,error}=await sb.from("menu").select("*").order("created_at");if(error){$("menu").textContent="Gagal memuat menu.";return}menu=data;renderMenu()}
-let cur=null;
-const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
-const catOf=i=>i.category||"Lainnya";
-function catsOf(){const have=[...new Set(menu.map(catOf))];return [...CATS.filter(c=>have.includes(c)),...have.filter(c=>!CATS.includes(c))]}
-function card(i){const q=cart[i.id]||0,ok=i.available;
-const dec=()=>{if(q>0){cart[i.id]=q-1;if(!cart[i.id])delete cart[i.id];renderMenu()}},inc=()=>{cart[i.id]=q+1;renderMenu()};
-return el("div",{class:"card dish"+(q?" sel":"")+(ok?"":" off")},[el("div",{class:"dish-t"},[el("b",{text:i.name}),i.description?el("div",{class:"mut",text:i.description}):null,el("div",{class:"price",text:rp(i.price)})]),
-!ok?el("span",{class:"tag",text:"Habis"}):q?el("div",{class:"qty"},[el("button",{text:"−","aria-label":"Kurangi "+i.name,on:{click:dec}}),el("span",{text:q}),el("button",{text:"+","aria-label":"Tambah "+i.name,on:{click:inc}})]):el("button",{class:"btn s",text:"Tambah",on:{click:inc}})])}
-function steps(s){const L=["baru","diproses","siap","selesai"],k=L.indexOf(s);if(k<0)return null;const T={baru:"Diterima",diproses:"Dibuat",siap:"Siap",selesai:"Selesai"};return el("div",{class:"steps"},L.map((x,n)=>el("div",{class:"step"+(n<=k?" done":"")},[el("i"),el("span",{text:T[x]})])))}
-function renderMenu(){const m=$("menu"),ch=$("chips"),bar=$("bar");m.textContent="";ch.textContent="";
-if(!menu.length){m.append(el("div",{class:"empty",text:"Belum ada menu."}));renderCart();return}
-const cs=catsOf();if(cur===null||(cur!=="__all"&&!cs.includes(cur)))cur=cs[0];
-const cnt=c=>menu.filter(i=>catOf(i)===c).reduce((s,i)=>s+(cart[i.id]||0),0);
-[["__all","Semua"],...cs.map(c=>[c,c])].forEach(([k,l])=>{const n=k==="__all"?cartCount():cnt(k);ch.append(el("button",{class:"chip"+(cur===k?" on":""),text:l+(n?" ("+n+")":""),on:{click:()=>{cur=k;renderMenu()}}}))});
-(cur==="__all"?cs:[cur]).forEach(c=>{if(cur==="__all")m.append(el("h2",{text:c,style:"grid-column:1/-1;margin:14px 0 0"}));menu.filter(i=>catOf(i)===c).forEach(i=>m.append(card(i)))});
-const n=cartCount();if(!n)bar.style.display="none";else{const t=menu.reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);bar.style.display="flex";bar.textContent="";bar.append(el("span",{text:n+" item · "+rp(t)}),el("b",{text:"Lihat keranjang ↓"}))}
-renderCart()}
-function renderCart(){const c=$("cart");c.textContent="";const sel=menu.filter(i=>cart[i.id]);if(!sel.length)return;const total=sel.reduce((s,i)=>s+i.price*cart[i.id],0);
-const nm=el("input",{placeholder:"Nama kamu",maxlength:40});nm.value=localStorage.getItem("terasa_name")||"";
-const b=el("button",{class:"btn",text:"Kirim Pesanan · "+rp(total),on:{click:async()=>{if(!nm.value.trim())return alert("Isi nama dulu ya");b.disabled=true;
-localStorage.setItem("terasa_name",nm.value.trim());
-const{data:code,error}=await sb.rpc("place_order",{p_name:nm.value.trim(),p_items:sel.map(i=>({name:i.name,price:i.price,qty:cart[i.id]})),p_total:total});
-if(error||!code){b.disabled=false;return alert("Gagal kirim, coba lagi")}
-localStorage.setItem("terasa_code",code);cart={};renderMenu();track()}}});
-c.append(el("div",{class:"card"},[el("h2",{text:"Keranjang",style:"margin:0 0 8px"}),...sel.map(i=>el("div",{class:"row"},[el("span",{text:cart[i.id]+"× "+i.name}),el("span",{text:rp(cart[i.id]*i.price)})])),el("div",{style:"margin-top:10px"},[nm,b])]))}
-let timer;async function track(){clearTimeout(timer);const t=$("track");const code=localStorage.getItem("terasa_code");if(!code){t.textContent="";return}
-const{data}=await sb.rpc("get_order",{p_code:code});const o=data&&data[0];if(!o){t.textContent="";return}
-const done=o.status==="selesai"||o.status==="batal";
-const msg={baru:"Pesanan terkirim. Kamu masih bisa membatalkan sebelum diproses.",diproses:"Pesananmu sedang dibuat.",siap:"Pesananmu siap diambil, tunjukkan kode ini ke penjual.",selesai:"Pesanan selesai. Terima kasih!",batal:"Pesanan batal."}[o.status];
-t.textContent="";t.append(el("div",{class:"card"},[el("div",{class:"mut",text:"Kode pesananmu"}),el("div",{class:"code",text:o.code}),el("div",{class:"row"},[el("span",{text:o.customer_name}),el("span",{class:"tag "+o.status,text:o.status})]),steps(o.status),
-el("div",{class:"mut",text:msg}),
-o.status==="baru"?el("button",{class:"btn g s",style:"margin-top:8px",text:"Batalkan pesanan",on:{click:async()=>{if(!confirm("Batalkan pesanan "+o.code+"?"))return;const{data:ok}=await sb.rpc("cancel_order",{p_code:o.code});if(!ok)alert("Tidak bisa batal, pesanan sudah diproses");track()}}}):null,
-done?el("button",{class:"btn g s",style:"margin-top:8px",text:"Tutup",on:{click:()=>{localStorage.removeItem("terasa_code");track()}}}):null]));
-if(!done)timer=setTimeout(track,8000)}
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
-let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").style.display="inline-block"});
-$("inst").onclick=()=>dp&&dp.prompt();
-if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$("ios").textContent="Pasang di iPhone: tekan Share, lalu Add to Home Screen";
-$("bar").onclick=()=>$("cart").scrollIntoView({behavior:"smooth"});
-load();track();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Terasa – Pesan Makanan Kantin</title>
+    <meta name="theme-color" content="#2b57a7" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
