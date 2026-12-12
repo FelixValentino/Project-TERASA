@@ -8,10 +8,13 @@ import AdminOrders from './pages/AdminOrders.jsx'
 import AdminMenu from './pages/AdminMenu.jsx'
 import MenuFormPage from './pages/MenuFormPage.jsx'
 import AdminCategories from './pages/AdminCategories.jsx'
+import NotifToasts from './components/NotifToasts.jsx'
 
 // Navigasi multi-halaman dengan React Router
 export default function App() {
   return (
+    <>
+    <NotifToasts />
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -28,5 +31,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
