@@ -3,9 +3,10 @@
 <link rel="stylesheet" href="style.css"></head><body><div class="w">
 <h1>Terasa<small>Pesan dari kantin, tanpa antre</small></h1>
 <button id="inst" class="btn g s" style="display:none;margin-top:8px">Pasang di HP</button><div id="ios" class="mut"></div>
-<div id="track"></div><h2>Menu</h2><div id="menu" class="grid"></div><div id="cart"></div></div>
+<div id="track"></div><div id="chips" class="chips"></div><div id="menu" class="grid"></div><div id="bar" class="bar" style="display:none"></div><div id="cart"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="cats.js"></script>
 <script>
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const rp=n=>"Rp"+Number(n).toLocaleString("id-ID");
@@ -14,9 +15,20 @@ const $=id=>document.getElementById(id);
 function el(t,a={},k=[]){const e=document.createElement(t);for(const x in a){if(x==="text")e.textContent=a[x];else if(x==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else e.setAttribute(x,a[x])}k.forEach(c=>c&&e.append(c));return e}
 const mkCode=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return "T-"+s};
 async function load(){const{data,error}=await sb.from("menu").select("*").order("created_at");if(error){$("menu").textContent="Gagal memuat menu.";return}menu=data;renderMenu()}
-function renderMenu(){const m=$("menu");m.textContent="";if(!menu.length){m.append(el("div",{class:"empty",text:"Belum ada menu."}))}
-menu.forEach(i=>{const q=cart[i.id]||0;m.append(el("div",{class:"card"+(i.available?"":" off")},[el("b",{text:i.name}),i.description?el("div",{class:"mut",text:i.description}):null,
-el("div",{class:"row"},[el("span",{class:"price",text:rp(i.price)}),i.available?el("div",{class:"qty"},[el("button",{text:"−",on:{click:()=>{if(q>0){cart[i.id]=q-1;if(!cart[i.id])delete cart[i.id];renderMenu()}}}}),el("span",{text:q}),el("button",{text:"+",on:{click:()=>{cart[i.id]=q+1;renderMenu()}}})]):el("span",{class:"tag",text:"Habis"})])]))});renderCart()}
+let cur=null;
+const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const catOf=i=>i.category||"Lainnya";
+function catsOf(){const have=[...new Set(menu.map(catOf))];return [...CATS.filter(c=>have.includes(c)),...have.filter(c=>!CATS.includes(c))]}
+function card(i){const q=cart[i.id]||0;return el("div",{class:"card"+(i.available?"":" off")},[el("b",{text:i.name}),i.description?el("div",{class:"mut",text:i.description}):null,
+el("div",{class:"row"},[el("span",{class:"price",text:rp(i.price)}),i.available?el("div",{class:"qty"},[el("button",{text:"−",on:{click:()=>{if(q>0){cart[i.id]=q-1;if(!cart[i.id])delete cart[i.id];renderMenu()}}}}),el("span",{text:q}),el("button",{text:"+",on:{click:()=>{cart[i.id]=q+1;renderMenu()}}})]):el("span",{class:"tag",text:"Habis"})])])}
+function renderMenu(){const m=$("menu"),ch=$("chips"),bar=$("bar");m.textContent="";ch.textContent="";
+if(!menu.length){m.append(el("div",{class:"empty",text:"Belum ada menu."}));renderCart();return}
+const cs=catsOf();if(cur===null||(cur!=="__all"&&!cs.includes(cur)))cur=cs[0];
+const cnt=c=>menu.filter(i=>catOf(i)===c).reduce((s,i)=>s+(cart[i.id]||0),0);
+[["__all","Semua"],...cs.map(c=>[c,c])].forEach(([k,l])=>{const n=k==="__all"?cartCount():cnt(k);ch.append(el("button",{class:"chip"+(cur===k?" on":""),text:l+(n?" ("+n+")":""),on:{click:()=>{cur=k;renderMenu()}}}))});
+(cur==="__all"?cs:[cur]).forEach(c=>{if(cur==="__all")m.append(el("h2",{text:c,style:"grid-column:1/-1;margin:14px 0 0"}));menu.filter(i=>catOf(i)===c).forEach(i=>m.append(card(i)))});
+const n=cartCount();if(!n)bar.style.display="none";else{const t=menu.reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);bar.style.display="flex";bar.textContent="";bar.append(el("span",{text:n+" item · "+rp(t)}),el("b",{text:"Lihat keranjang ↓"}))}
+renderCart()}
 function renderCart(){const c=$("cart");c.textContent="";const sel=menu.filter(i=>cart[i.id]);if(!sel.length)return;const total=sel.reduce((s,i)=>s+i.price*cart[i.id],0);
 const nm=el("input",{placeholder:"Nama kamu",maxlength:40});nm.value=localStorage.getItem("terasa_name")||"";
 const b=el("button",{class:"btn",text:"Kirim Pesanan · "+rp(total),on:{click:async()=>{if(!nm.value.trim())return alert("Isi nama dulu ya");b.disabled=true;
@@ -38,5 +50,6 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").style.display="inline-block"});
 $("inst").onclick=()=>dp&&dp.prompt();
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$("ios").textContent="Pasang di iPhone: tekan Share, lalu Add to Home Screen";
+$("bar").onclick=()=>$("cart").scrollIntoView({behavior:"smooth"});
 load();track();
 </script></body></html>

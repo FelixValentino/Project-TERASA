@@ -4,6 +4,7 @@ create table menu (
   name text not null,
   price int not null check (price >= 0),
   description text,
+  category text not null default 'Lainnya',
   available boolean not null default true,
   created_at timestamptz default now()
 );
