@@ -1,22 +1,78 @@
-:root{--bg:#fff8f0;--card:#fff;--ink:#2b2118;--mut:#7a6a5c;--pri:#e8590c;--pri-ink:#fff;--line:#f0e2d2}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1612;--card:#2a211b;--ink:#f5ebe0;--mut:#b5a393;--pri:#ff8a4c;--pri-ink:#1c1612;--line:#3d3027}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
-.w{max-width:760px;margin:0 auto;padding:16px}h1{margin:0;font-size:26px;color:var(--pri)}h1 small{display:block;font-size:12px;color:var(--mut);font-weight:400}
-h2{font-size:17px;margin:20px 0 8px}button,input{font:inherit;color:inherit}
-.btn{background:var(--pri);color:var(--pri-ink);border:0;padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600}
-.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.s{padding:5px 10px;font-size:13px}.btn:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}.grid .card{margin:0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.mut{color:var(--mut);font-size:13px}.price{color:var(--pri);font-weight:700}
-input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:8px}
-.qty{display:flex;align-items:center;gap:8px}.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:17px}
-.tag{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line)}
-.tag.baru{background:#ffe3d0;color:#a63f00}.tag.diproses{background:#fff0c2;color:#8a5a00}.tag.siap{background:#d3f5dc;color:#1b6b2f}
-.off{opacity:.55}.empty{text-align:center;color:var(--mut);padding:24px}.code{font-size:32px;font-weight:800;color:var(--pri);letter-spacing:2px}
-.tag.batal{background:#ffd6d6;color:#a61e1e}
-select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;margin-bottom:8px}
-.chips{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);margin:8px -16px 10px;padding:8px 16px;scrollbar-width:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:99px;cursor:pointer;font-size:14px}
-.chip.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
-.bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:736px;margin:0 auto;z-index:8;justify-content:space-between;align-items:center;background:var(--pri);color:var(--pri-ink);padding:12px 16px;border-radius:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-body{padding-bottom:84px}
+/* Terasa — palet dari papan menu kantin: biru renda, kuning mentega, merah marun promo */
+:root{--bg:#f3f6fc;--dot:#dbe5f6;--card:#fff;--ink:#1b2437;--mut:#5d6b84;--line:#cfdcf1;
+--blue:#2b57a7;--hero:#2b57a7;--pri:#2b57a7;--pri-ink:#fff;--yellow:#fbe96a;--yellow-ink:#1b2437;--price:#8f1d2e;
+--ok:#1b6b2f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1626;--dot:#17233a;--card:#16233b;--ink:#eef2fa;--mut:#9fb0cc;--line:#2b3d5f;
+--blue:#8fb2ff;--hero:#1d3f7e;--pri:#4f84e8;--pri-ink:#fff;--price:#ff9aa8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1.2px,transparent 1.2px) 0 0/16px 16px;color:var(--ink);
+font:15px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:84px}
+.w{max-width:760px;margin:0 auto;padding:12px 16px}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;letter-spacing:.2px}
+h1{margin:0;font-size:30px;line-height:1.1;color:var(--blue)}h1 small{display:block;font:400 13px "DM Sans",system-ui,sans-serif;color:var(--mut);margin-top:4px;letter-spacing:0}
+h2{font-size:21px;margin:22px 0 10px;color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 5px var(--blue)}
+
+/* hero: papan nama dengan tepi renda */
+.hero{background:var(--hero);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 4px;margin-top:calc(-1*env(safe-area-inset-top,0px))}
+.hero::after{content:"";display:block;height:14px;margin:18px -16px 0;background:radial-gradient(circle at 10px 0,var(--hero) 9.5px,transparent 10.5px) 0 0/20px 14px repeat-x;transform:translateY(14px)}
+.hero .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.plaque{background:var(--yellow);color:var(--yellow-ink);font:400 34px/1 "DM Serif Display",Georgia,serif;padding:8px 18px 10px;border-radius:12px;border:3px solid #fff;outline:2px solid var(--yellow);transform:rotate(-1.5deg)}
+.hero h1{color:#fff;font-size:20px;font-family:"DM Sans",system-ui,sans-serif;font-weight:500;letter-spacing:0}
+.hero .hint{font-size:13px;color:#dbe7ff}
+.btn.ylw{background:var(--yellow);color:var(--yellow-ink)}
+.hero+.w{padding-top:26px}
+
+/* tombol & input */
+.btn{background:var(--pri);color:var(--pri-ink);border:0;padding:10px 16px;min-height:42px;border-radius:10px;cursor:pointer;font-weight:700}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:default}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.s{padding:6px 12px;min-height:34px;font-size:14px}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:8px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none}
+select{width:auto}.f select,.card>select{width:100%}
+
+/* kategori: plakat kuning bergaris biru seperti papan menu */
+.chips{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:5;margin:0 -16px 12px;padding:10px 16px;
+background:var(--bg);border-bottom:1.5px solid var(--line);scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:7px 14px;border-radius:10px;cursor:pointer;font-weight:500}
+.chip.on{background:var(--yellow);color:var(--yellow-ink);border-color:var(--blue);font-weight:700}
+
+/* menu */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.grid .card{margin:0}
+.dish{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dish-t{min-width:0}.dish-t b{font-size:16px;display:block}
+.price{color:var(--price);font-weight:700;margin-top:2px}
+.card.sel{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}
+.qty{display:flex;align-items:center;gap:6px;font-weight:700}
+.qty button{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);cursor:pointer;font-size:18px;line-height:1}
+.qty span{min-width:22px;text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:13px}.off{opacity:.55}
+.empty{text-align:center;color:var(--mut);padding:28px 12px}
+.f{display:grid;gap:8px}
+
+/* keranjang & bar bawah */
+.card.f h2{margin:0 0 4px}
+.bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:736px;margin:0 auto;z-index:8;
+justify-content:space-between;align-items:center;background:var(--pri);color:var(--pri-ink);padding:13px 18px;border-radius:12px;cursor:pointer;
+border:2px solid var(--yellow);font-weight:500}
+.bar b{color:var(--yellow)}
+
+/* kode pesanan & status */
+.code{display:inline-block;background:var(--yellow);color:var(--yellow-ink);font:400 38px/1 "DM Serif Display",Georgia,serif;letter-spacing:2px;
+padding:8px 16px 10px;border-radius:12px;border:2px solid var(--blue);margin:6px 0 10px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--line);color:var(--ink)}
+.tag.baru{background:#ffe9a8;color:#6b4a00}.tag.diproses{background:#cfe0ff;color:#173a80}.tag.siap{background:#c9f2d3;color:#145a27}
+.tag.batal,.tag.dibatalkan{background:#ffd6d6;color:#8f1d2e}
+.steps{display:flex;margin:10px 0 6px}
+.step{flex:1;text-align:center;font-size:12px;color:var(--mut);position:relative}
+.step i{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--card);margin:0 auto 4px;position:relative;z-index:1}
+.step::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:var(--line)}
+.step:first-child::before{display:none}
+.step.done{color:var(--ink);font-weight:700}.step.done i{background:var(--blue);border-color:var(--blue)}.step.done::before{background:var(--blue)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

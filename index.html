@@ -1,8 +1,10 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Terasa – Pesan Makanan Kantin</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css"></head><body><div class="w">
-<h1>Terasa<small>Pesan dari kantin, tanpa antre</small></h1>
-<button id="inst" class="btn g s" style="display:none;margin-top:8px">Pasang di HP</button><div id="ios" class="mut"></div>
+<title>Terasa – Pesan Makanan Kantin</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b57a7"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body><header class="hero"><div class="in"><div class="plaque">t.e.rasa</div><h1>Pesan dulu, ambil tanpa antre</h1>
+<button id="inst" class="btn s ylw" style="display:none">Pasang di HP</button><div id="ios" class="hint"></div></div></header>
+<div class="w">
 <div id="track"></div><div id="chips" class="chips"></div><div id="menu" class="grid"></div><div id="bar" class="bar" style="display:none"></div><div id="cart"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -20,8 +22,11 @@ let cur=null;
 const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 const catOf=i=>i.category||"Lainnya";
 function catsOf(){const have=[...new Set(menu.map(catOf))];return [...CATS.filter(c=>have.includes(c)),...have.filter(c=>!CATS.includes(c))]}
-function card(i){const q=cart[i.id]||0;return el("div",{class:"card"+(i.available?"":" off")},[el("b",{text:i.name}),i.description?el("div",{class:"mut",text:i.description}):null,
-el("div",{class:"row"},[el("span",{class:"price",text:rp(i.price)}),i.available?el("div",{class:"qty"},[el("button",{text:"−",on:{click:()=>{if(q>0){cart[i.id]=q-1;if(!cart[i.id])delete cart[i.id];renderMenu()}}}}),el("span",{text:q}),el("button",{text:"+",on:{click:()=>{cart[i.id]=q+1;renderMenu()}}})]):el("span",{class:"tag",text:"Habis"})])])}
+function card(i){const q=cart[i.id]||0,ok=i.available;
+const dec=()=>{if(q>0){cart[i.id]=q-1;if(!cart[i.id])delete cart[i.id];renderMenu()}},inc=()=>{cart[i.id]=q+1;renderMenu()};
+return el("div",{class:"card dish"+(q?" sel":"")+(ok?"":" off")},[el("div",{class:"dish-t"},[el("b",{text:i.name}),i.description?el("div",{class:"mut",text:i.description}):null,el("div",{class:"price",text:rp(i.price)})]),
+!ok?el("span",{class:"tag",text:"Habis"}):q?el("div",{class:"qty"},[el("button",{text:"−","aria-label":"Kurangi "+i.name,on:{click:dec}}),el("span",{text:q}),el("button",{text:"+","aria-label":"Tambah "+i.name,on:{click:inc}})]):el("button",{class:"btn s",text:"Tambah",on:{click:inc}})])}
+function steps(s){const L=["baru","diproses","siap","selesai"],k=L.indexOf(s);if(k<0)return null;const T={baru:"Diterima",diproses:"Dibuat",siap:"Siap",selesai:"Selesai"};return el("div",{class:"steps"},L.map((x,n)=>el("div",{class:"step"+(n<=k?" done":"")},[el("i"),el("span",{text:T[x]})])))}
 function renderMenu(){const m=$("menu"),ch=$("chips"),bar=$("bar");m.textContent="";ch.textContent="";
 if(!menu.length){m.append(el("div",{class:"empty",text:"Belum ada menu."}));renderCart();return}
 const cs=catsOf();if(cur===null||(cur!=="__all"&&!cs.includes(cur)))cur=cs[0];
@@ -42,7 +47,7 @@ let timer;async function track(){clearTimeout(timer);const t=$("track");const co
 const{data}=await sb.rpc("get_order",{p_code:code});const o=data&&data[0];if(!o){t.textContent="";return}
 const done=o.status==="selesai"||o.status==="batal";
 const msg={baru:"Pesanan terkirim. Kamu masih bisa membatalkan sebelum diproses.",diproses:"Pesananmu sedang dibuat.",siap:"Pesananmu siap diambil, tunjukkan kode ini ke penjual.",selesai:"Pesanan selesai. Terima kasih!",batal:"Pesanan batal."}[o.status];
-t.textContent="";t.append(el("div",{class:"card"},[el("div",{class:"mut",text:"Kode pesananmu"}),el("div",{class:"code",text:o.code}),el("div",{class:"row"},[el("span",{text:o.customer_name}),el("span",{class:"tag "+o.status,text:o.status})]),
+t.textContent="";t.append(el("div",{class:"card"},[el("div",{class:"mut",text:"Kode pesananmu"}),el("div",{class:"code",text:o.code}),el("div",{class:"row"},[el("span",{text:o.customer_name}),el("span",{class:"tag "+o.status,text:o.status})]),steps(o.status),
 el("div",{class:"mut",text:msg}),
 o.status==="baru"?el("button",{class:"btn g s",style:"margin-top:8px",text:"Batalkan pesanan",on:{click:async()=>{if(!confirm("Batalkan pesanan "+o.code+"?"))return;const{data:ok}=await sb.rpc("cancel_order",{p_code:o.code});if(!ok)alert("Tidak bisa batal, pesanan sudah diproses");track()}}}):null,
 done?el("button",{class:"btn g s",style:"margin-top:8px",text:"Tutup",on:{click:()=>{localStorage.removeItem("terasa_code");track()}}}):null]));
