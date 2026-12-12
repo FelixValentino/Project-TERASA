@@ -26,7 +26,7 @@ export default function CartModal({ items, total, show, sending, error, onHide, 
           <div className="d-flex justify-content-between fw-bold mb-3"><span>Total</span><span>{rupiah(total)}</span></div>
           <Form.Group controlId="nama">
             <Form.Label>Nama kamu</Form.Label>
-            <Form.Control value={nama} onChange={e => setNama(e.target.value)} maxLength={40} placeholder="Contoh: Budi" required />
+            <Form.Control value={nama} onChange={e => setNama(e.target.value)} maxLength={40} placeholder="Contoh: Felix" required />
           </Form.Group>
           {error && <Alert variant="danger" className="mt-3 mb-0">{error}</Alert>}
         </Modal.Body>

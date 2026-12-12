@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Row, Col, Alert } from 'react-bootstrap'
 import api from '../api.js'
-import { rupiah, kategoriDari } from '../utils.js'
+import { rupiah, kategoriDari, addCode, getCodes } from '../utils.js'
 import Loading from '../components/Loading.jsx'
 import CategoryTabs from '../components/CategoryTabs.jsx'
 import MenuCard from '../components/MenuCard.jsx'
@@ -19,7 +19,7 @@ export default function Home() {
   const [showCart, setShowCart] = useState(false)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
-  const lastCode = localStorage.getItem('terasa_code')
+  const jumlahPesanan = getCodes().length
 
   // READ: ambil menu + kategori dari database lewat REST API
   useEffect(() => {
@@ -69,9 +69,9 @@ export default function Home() {
         p_items: items.map(({ name, price, qty }) => ({ name, price, qty })),
         p_total: total,
       })
-      localStorage.setItem('terasa_code', code)
+      addCode(code) // simpan ke daftar pesanan milikmu (boleh lebih dari satu)
       localStorage.setItem('terasa_name', nama)
-      navigate(`/pesanan/${code}`)
+      navigate('/pesanan')
     } catch (err) {
       setSendError('Gagal mengirim pesanan: ' + err.message)
       setSending(false)
@@ -83,9 +83,9 @@ export default function Home() {
   return (
     <section>
       {error && <Alert variant="danger">{error}</Alert>}
-      {lastCode && (
+      {jumlahPesanan > 0 && (
         <Alert variant="info" className="py-2">
-          Pesanan terakhirmu: <Link to={`/pesanan/${lastCode}`}><strong>{lastCode}</strong></Link> — lihat statusnya
+          Kamu punya {jumlahPesanan} pesanan — <Link to="/pesanan">lihat status</Link>
         </Alert>
       )}
       {!error && menu.length === 0 && <p className="text-center text-muted py-5">Belum ada menu.</p>}

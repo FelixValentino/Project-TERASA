@@ -1,39 +1,42 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Card, Form, Button, Alert, Badge, Table } from 'react-bootstrap'
+import { Card, Form, Button, Alert } from 'react-bootstrap'
 import api from '../api.js'
-import { rupiah, STATUS_LABEL, STATUS_BG } from '../utils.js'
+import { getCodes, addCode, removeCode } from '../utils.js'
 import Loading from '../components/Loading.jsx'
-import StatusSteps from '../components/StatusSteps.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
+import BuyerOrder from '../components/BuyerOrder.jsx'
 
+// /pesanan        -> semua pesanan milikmu (bisa lebih dari satu)
+// /pesanan/:code  -> hasil pencarian satu kode
 export default function OrderStatus() {
   const { code: paramCode } = useParams()
   const navigate = useNavigate()
-  // Tanpa kode di alamat -> tampilkan pesanan yang terakhir dibuat (tersimpan di HP)
-  const code = (paramCode || localStorage.getItem('terasa_code') || '').toUpperCase()
-  const [input, setInput] = useState('')
-  const [order, setOrder] = useState(null)
+  const [codes, setCodes] = useState(getCodes)
+  const daftar = paramCode ? [paramCode.toUpperCase()] : codes
+  const kunci = daftar.join(',')
+  const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0) // naikkan nilainya untuk memuat ulang
-  const [konfirmasi, setKonfirmasi] = useState(false)
+  const [input, setInput] = useState('')
+  const [target, setTarget] = useState(null) // kode yang akan dibatalkan
   const [busy, setBusy] = useState(false)
 
-  // READ: ambil pesanan berdasarkan kode, otomatis diperbarui tiap 8 detik selama belum selesai
+  // READ: ambil semua pesanan di daftar, diperbarui tiap 8 detik selama masih ada yang belum selesai
   useEffect(() => {
-    if (!code) return
+    if (!kunci) { setOrders([]); return }
     let stop = false
     let timer
     async function load(pertama) {
       if (pertama) setLoading(true)
       try {
-        const rows = await api.rpc('get_order', { p_code: code })
+        const hasil = await Promise.all(kunci.split(',').map(c => api.rpc('get_order', { p_code: c }).then(r => r[0] || null)))
         if (stop) return
-        const o = rows[0] || null
-        setOrder(o)
-        setError(o ? '' : 'Kode pesanan tidak ditemukan.')
-        if (o && !['selesai', 'batal'].includes(o.status)) timer = setTimeout(() => load(false), 8000)
+        const ada = hasil.filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        setOrders(ada)
+        setError(paramCode && ada.length === 0 ? 'Kode pesanan tidak ditemukan.' : '')
+        if (ada.some(o => !['selesai', 'batal'].includes(o.status))) timer = setTimeout(() => load(false), 8000)
       } catch (err) {
         if (!stop) setError(err.message)
       } finally {
@@ -42,15 +45,15 @@ export default function OrderStatus() {
     }
     load(true)
     return () => { stop = true; clearTimeout(timer) }
-  }, [code, tick])
+  }, [kunci, tick, paramCode])
 
   // UPDATE: batalkan pesanan (hanya bisa selama status masih "baru")
   async function batalkan() {
     setBusy(true)
     try {
-      const ok = await api.rpc('cancel_order', { p_code: code })
+      const ok = await api.rpc('cancel_order', { p_code: target })
       if (!ok) setError('Tidak bisa dibatalkan, pesanan sudah diproses penjual.')
-      setKonfirmasi(false)
+      setTarget(null)
       setTick(t => t + 1)
     } catch (err) {
       setError(err.message)
@@ -61,8 +64,12 @@ export default function OrderStatus() {
 
   const cari = e => {
     e.preventDefault()
-    if (input.trim()) navigate(`/pesanan/${input.trim().toUpperCase()}`)
+    if (input.trim()) { navigate(`/pesanan/${input.trim().toUpperCase()}`); setInput('') }
   }
+  const hapusDariDaftar = code => setCodes(removeCode(code))
+  const simpanKeDaftar = code => setCodes(addCode(code))
+
+  const aktif = orders.filter(o => !['selesai', 'batal'].includes(o.status)).length
 
   return (
     <section className="mt-3">
@@ -71,41 +78,26 @@ export default function OrderStatus() {
         <Button type="submit" variant="outline-primary">Cari</Button>
       </Form>
 
-      {!code && (
+      {paramCode
+        ? <p><Link to="/pesanan">← Pesanan saya</Link></p>
+        : <h1 className="h4">Pesanan Saya{orders.length > 0 && <small className="text-muted fs-6"> · {aktif} aktif</small>}</h1>}
+
+      {!kunci && (
         <Card><Card.Body className="text-center text-muted">
           Kamu belum punya pesanan.<br /><Link to="/">Pilih menu dulu</Link>
         </Card.Body></Card>
       )}
       {loading && <Loading text="Memuat pesanan..." />}
       {error && <Alert variant="warning">{error}</Alert>}
-      {order && !loading && (
-        <Card><Card.Body>
-          <div className="text-muted small">Kode pesananmu</div>
-          <div className="code-plaque">{order.code}</div>
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <span>{order.customer_name}</span>
-            <Badge bg={STATUS_BG[order.status]}>{STATUS_LABEL[order.status]}</Badge>
-          </div>
-          <StatusSteps status={order.status} />
-          <Table size="sm" className="mt-3 mb-2">
-            <tbody>
-              {order.items.map((i, n) => (
-                <tr key={n}><td>{i.qty}× {i.name}</td><td className="text-end">{rupiah(i.qty * i.price)}</td></tr>
-              ))}
-              <tr className="fw-bold"><td>Total</td><td className="text-end">{rupiah(order.total)}</td></tr>
-            </tbody>
-          </Table>
-          {order.status === 'siap' && <Alert variant="success" className="py-2">Pesananmu siap! Tunjukkan kode ini ke penjual.</Alert>}
-          {order.status === 'baru' && <Button variant="outline-danger" size="sm" onClick={() => setKonfirmasi(true)}>Batalkan pesanan</Button>}
-          {['selesai', 'batal'].includes(order.status) && (
-            <Button variant="outline-secondary" size="sm" onClick={() => { localStorage.removeItem('terasa_code'); navigate('/') }}>Tutup &amp; pesan lagi</Button>
-          )}
-        </Card.Body></Card>
-      )}
+      {!loading && orders.map(o => (
+        <BuyerOrder key={o.code} order={o} onCancel={setTarget}
+          onRemove={!paramCode ? hapusDariDaftar : undefined}
+          onSave={paramCode && !codes.includes(o.code) ? simpanKeDaftar : undefined} />
+      ))}
 
-      <ConfirmModal show={konfirmasi} title="Batalkan pesanan?" confirmText="Ya, batalkan" busy={busy}
-        onConfirm={batalkan} onCancel={() => setKonfirmasi(false)}>
-        Pesanan <strong>{code}</strong> akan dibatalkan.
+      <ConfirmModal show={Boolean(target)} title="Batalkan pesanan?" confirmText="Ya, batalkan" busy={busy}
+        onConfirm={batalkan} onCancel={() => setTarget(null)}>
+        Pesanan <strong>{target}</strong> akan dibatalkan.
       </ConfirmModal>
     </section>
   )
