@@ -6,10 +6,14 @@ export default function MenuCard({ item, qty, onAdd, onRemove }) {
   return (
     <Card className={'dish h-100' + (qty ? ' sel' : '') + (item.available ? '' : ' off')}>
       <Card.Body className="d-flex justify-content-between align-items-center gap-2">
-        <div>
-          <Card.Title as="h3" className="fs-6 mb-0">{item.name}</Card.Title>
-          {item.description && <Card.Text className="text-muted small mb-0">{item.description}</Card.Text>}
-          <div className="price">{rupiah(item.price)}</div>
+        <div className="d-flex align-items-center gap-2">
+          {/* Gambar bersifat opsional: hanya tampil kalau menu punya image_url */}
+          {item.image_url && <img src={item.image_url} alt={item.name} className="dish-img" loading="lazy" />}
+          <div>
+            <Card.Title as="h3" className="fs-6 mb-0">{item.name}</Card.Title>
+            {item.description && <Card.Text className="text-muted small mb-0">{item.description}</Card.Text>}
+            <div className="price">{rupiah(item.price)}</div>
+          </div>
         </div>
 
         {/* Conditional rendering: habis / stepper jumlah / tombol tambah */}

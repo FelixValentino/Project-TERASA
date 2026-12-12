@@ -61,3 +61,39 @@ const api = {
   rpc: (fn, args) => request(`rpc/${fn}`, { method: 'POST', body: args }),
 }
 export default api
+
+// ---- Gambar menu (Supabase Storage lewat REST API) ----
+const BUCKET = 'menu-images'
+
+// Upload gambar (Blob) dan kembalikan alamat publiknya. Hanya admin yang boleh.
+export async function uploadImage(blob) {
+  const token = await getToken()
+  if (!token) throw new Error('Sesi admin berakhir, silakan login ulang')
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+  const res = await fetch(`${BASE}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
+    body: blob,
+  })
+  if (!res.ok) {
+    let msg = `Upload gagal (${res.status})`
+    try { msg = (await res.json()).message || msg } catch { /* abaikan */ }
+    throw new Error(msg)
+  }
+  return `${BASE}/storage/v1/object/public/${BUCKET}/${path}`
+}
+
+// Hapus file gambar lama (dicoba saja; kalau gagal tidak masalah)
+export async function deleteImage(url) {
+  const marker = `/object/public/${BUCKET}/`
+  const i = url ? url.indexOf(marker) : -1
+  if (i < 0) return
+  const token = await getToken()
+  if (!token) return
+  try {
+    await fetch(`${BASE}/storage/v1/object/${BUCKET}/${url.slice(i + marker.length)}`, {
+      method: 'DELETE',
+      headers: { apikey: KEY, Authorization: `Bearer ${token}` },
+    })
+  } catch { /* abaikan */ }
+}

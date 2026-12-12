@@ -10,7 +10,7 @@ npm run dev        # buka http://localhost:5173
 URL dan anon key Supabase dibaca dari `.env` (lihat `.env.example`). Kalau tidak ada, dipakai nilai bawaan di `src/api.js`.
 
 ## Database (Supabase) – jalankan berurutan di SQL Editor
-Folder `database/`: `1-schema.sql`, `2-update.sql`, `3-kategori.sql`, `4-kategori-admin.sql`.
+Folder `database/`: `1-schema.sql`, `2-update.sql`, `3-kategori.sql`, `4-kategori-admin.sql`, `5-gambar.sql` (gambar menu, opsional).
 Lalu buat user admin di Authentication > Users dan matikan "Allow new users to sign up".
 (Kalau database dari versi sebelumnya sudah berjalan, tidak perlu menjalankan ulang.)
 
@@ -52,6 +52,7 @@ Rute: `/` menu · `/pesanan/:code` status · `/admin/login` · `/admin` pesanan 
 | Create (POST), Update (PATCH), Delete (DELETE) | `MenuFormPage.jsx`, `AdminMenu.jsx`, `AdminCategories.jsx` |
 | Update: ambil data per ID, isi form edit | `MenuFormPage.jsx` (`menu?id=eq.ID`) |
 | Modal Konfirmasi Hapus | `ConfirmModal.jsx` |
+| Bonus: Upload gambar menu (Supabase Storage) | `MenuFormPage.jsx`, `api.js` (`uploadImage`) |
 | Bonus: Login/Auth, deploy publik (+PWA) | `Login.jsx`, `AdminLayout.jsx`, Vercel |
 
 ## Persiapan Demo & Live Modification (5–10 menit)

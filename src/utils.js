@@ -28,3 +28,25 @@ export const removeCode = code => {
   localStorage.removeItem('terasa_code')
   return a
 }
+
+// Perkecil gambar sebelum diupload (maks 800px, JPEG) supaya hemat kuota dan cepat dimuat
+export function compressImage(file, maxSize = 800, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const skala = Math.min(1, maxSize / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * skala)
+      canvas.height = Math.round(img.height * skala)
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff' // latar putih untuk PNG transparan
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Gagal memproses gambar'))), 'image/jpeg', quality)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('File bukan gambar yang valid')) }
+    img.src = url
+  })
+}

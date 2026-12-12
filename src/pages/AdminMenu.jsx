@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Table, Button, Form, Alert, Row, Col } from 'react-bootstrap'
-import api from '../api.js'
+import api, { deleteImage } from '../api.js'
 import { rupiah, kategoriDari } from '../utils.js'
 import Loading from '../components/Loading.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
@@ -44,6 +44,7 @@ export default function AdminMenu() {
     setBusy(true)
     try {
       await api.del(`menu?id=eq.${hapus.id}`)
+      deleteImage(hapus.image_url) // buang juga file gambarnya
       setMenu(prev => prev.filter(x => x.id !== hapus.id))
       setHapus(null)
     } catch (err) {
@@ -82,7 +83,7 @@ export default function AdminMenu() {
           <tbody>
             {tampil.map(m => (
               <tr key={m.id}>
-                <td>{m.name}</td>
+                <td>{m.image_url && <img src={m.image_url} alt="" className="thumb me-2" loading="lazy" />}{m.name}</td>
                 <td>{kategoriDari(m)}</td>
                 <td>{rupiah(m.price)}</td>
                 <td><Form.Check type="switch" checked={m.available} onChange={() => toggleTersedia(m)} aria-label={`Tersedia: ${m.name}`} /></td>

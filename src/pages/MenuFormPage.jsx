@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { Form, Button, Alert, Card } from 'react-bootstrap'
-import api from '../api.js'
+import api, { uploadImage, deleteImage } from '../api.js'
+import { compressImage } from '../utils.js'
 import Loading from '../components/Loading.jsx'
 
 // Satu halaman untuk dua mode: Tambah menu (/admin/menu/baru) dan Edit menu (/admin/menu/:id/edit)
@@ -14,6 +15,11 @@ export default function MenuFormPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [file, setFile] = useState(null) // gambar baru yang dipilih (opsional)
+  const [preview, setPreview] = useState('')
+  const [gambarLama, setGambarLama] = useState('') // gambar yang sudah tersimpan (mode edit)
+  const [hapusGambar, setHapusGambar] = useState(false)
+  const [inputKey, setInputKey] = useState(0) // untuk mengosongkan input file
 
   // Ambil kategori; kalau mode edit, ambil data menu berdasarkan ID lalu isi form
   useEffect(() => {
@@ -26,6 +32,7 @@ export default function MenuFormPage() {
           if (!rows[0]) throw new Error('Menu tidak ditemukan')
           const m = rows[0]
           setForm({ name: m.name, price: String(m.price), description: m.description || '', category: m.category || 'Lainnya', available: m.available })
+          setGambarLama(m.image_url || '')
         } else {
           setForm(f => ({ ...f, category: kategori[0] || 'Lainnya' }))
         }
@@ -43,21 +50,47 @@ export default function MenuFormPage() {
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value })
   }
 
-  // CREATE (POST) atau UPDATE (PATCH)
+  const pilihGambar = e => {
+    const f = e.target.files[0]
+    if (!f) return
+    if (!f.type.startsWith('image/')) { setError('File harus berupa gambar'); setInputKey(k => k + 1); return }
+    setError('')
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    setHapusGambar(false)
+  }
+  const hapusPilihan = () => {
+    setFile(null)
+    setPreview('')
+    setInputKey(k => k + 1)
+    if (gambarLama) setHapusGambar(true)
+  }
+  const tampilGambar = preview || (hapusGambar ? '' : gambarLama)
+
+  // CREATE (POST) atau UPDATE (PATCH). Gambar opsional: kalau ada, diupload dulu ke Storage.
   const handleSubmit = async e => {
     e.preventDefault()
     setSaving(true)
     setError('')
-    const body = {
-      name: form.name.trim(),
-      price: parseInt(form.price, 10),
-      description: form.description.trim(),
-      category: form.category,
-      available: form.available,
-    }
     try {
-      if (editing) await api.patch(`menu?id=eq.${id}`, body)
-      else await api.post('menu', body)
+      let image_url // undefined = tidak diubah
+      if (file) image_url = await uploadImage(await compressImage(file))
+      else if (hapusGambar) image_url = null
+
+      const body = {
+        name: form.name.trim(),
+        price: parseInt(form.price, 10),
+        description: form.description.trim(),
+        category: form.category,
+        available: form.available,
+        ...(image_url !== undefined && { image_url }),
+      }
+      if (editing) {
+        await api.patch(`menu?id=eq.${id}`, body)
+        if (image_url !== undefined) deleteImage(gambarLama) // buang file lama
+      } else {
+        await api.post('menu', body)
+      }
       navigate('/admin/menu')
     } catch (err) {
       setError('Gagal menyimpan: ' + err.message)
@@ -90,6 +123,12 @@ export default function MenuFormPage() {
             <Form.Select name="category" value={form.category} onChange={handleChange}>
               {[...new Set([...cats, form.category || 'Lainnya'])].map(c => <option key={c}>{c}</option>)}
             </Form.Select>
+          </Form.Group>
+          <Form.Group className="mb-3" controlId="gambar">
+            <Form.Label>Gambar menu <span className="text-muted">(opsional)</span></Form.Label>
+            {tampilGambar && <div className="mb-2"><img src={tampilGambar} alt="Pratinjau gambar menu" className="img-preview" /></div>}
+            <Form.Control key={inputKey} type="file" accept="image/*" onChange={pilihGambar} />
+            {tampilGambar && <Button variant="link" size="sm" className="px-0" onClick={hapusPilihan}>Hapus gambar</Button>}
           </Form.Group>
           <Form.Check type="switch" id="available" name="available" label="Tersedia" checked={form.available} onChange={handleChange} className="mb-3" />
           <div className="d-flex gap-2">
