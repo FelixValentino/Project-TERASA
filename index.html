@@ -14,7 +14,8 @@ let menu=[],cart={};
 const $=id=>document.getElementById(id);
 function el(t,a={},k=[]){const e=document.createElement(t);for(const x in a){if(x==="text")e.textContent=a[x];else if(x==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else e.setAttribute(x,a[x])}k.forEach(c=>c&&e.append(c));return e}
 const mkCode=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=c[Math.floor(Math.random()*c.length)];return "T-"+s};
-async function load(){const{data,error}=await sb.from("menu").select("*").order("created_at");if(error){$("menu").textContent="Gagal memuat menu.";return}menu=data;renderMenu()}
+async function load(){const cd=await sb.from("categories").select("name").order("sort_order");if(cd.data&&cd.data.length)window.CATS=cd.data.map(x=>x.name);
+const{data,error}=await sb.from("menu").select("*").order("created_at");if(error){$("menu").textContent="Gagal memuat menu.";return}menu=data;renderMenu()}
 let cur=null;
 const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 const catOf=i=>i.category||"Lainnya";

@@ -24,3 +24,6 @@ Total harga dihitung di sisi klien, cukup untuk kantin, tapi bukan untuk pembaya
 ## Kategori menu
 - Jalankan `update-kategori.sql` di SQL Editor Supabase (mengisi kategori otomatis untuk menu yang sudah ada).
 - Daftar dan urutan kategori ada di `cats.js`.
+
+## Kategori dari admin
+- Jalankan `update-kategori-admin.sql` (setelah `update-kategori.sql`). Setelah itu kategori bisa ditambah, diganti nama, diurutkan, dan dihapus dari halaman admin; `cats.js` hanya jadi cadangan.
