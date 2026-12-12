@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Card, Form, Button, Alert } from 'react-bootstrap'
 import api from '../api.js'
-import { getCodes, addCode, removeCode } from '../utils.js'
+import { getCodes, addCode, removeCode, updateRiwayat } from '../utils.js'
+import { siapkanPesanLagi } from '../reorder.js'
 import Loading from '../components/Loading.jsx'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import BuyerOrder from '../components/BuyerOrder.jsx'
@@ -35,6 +36,7 @@ export default function OrderStatus() {
         if (stop) return
         const ada = hasil.filter(Boolean).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         setOrders(ada)
+        ada.forEach(o => updateRiwayat(o.code, { status: o.status })) // jaga status di riwayat tetap terbaru
         setError(paramCode && ada.length === 0 ? 'Kode pesanan tidak ditemukan.' : '')
         if (ada.some(o => !['selesai', 'batal'].includes(o.status))) timer = setTimeout(() => load(false), 8000)
       } catch (err) {
@@ -66,6 +68,14 @@ export default function OrderStatus() {
     e.preventDefault()
     if (input.trim()) { navigate(`/pesanan/${input.trim().toUpperCase()}`); setInput('') }
   }
+  async function pesanLagi(order) {
+    try {
+      const { cart, hilang } = await siapkanPesanLagi(order.items)
+      navigate('/', { state: { cart, hilang, dari: order.code } })
+    } catch (err) {
+      setError('Gagal menyiapkan pesanan: ' + err.message)
+    }
+  }
   const hapusDariDaftar = code => setCodes(removeCode(code))
   const simpanKeDaftar = code => setCodes(addCode(code))
 
@@ -90,7 +100,7 @@ export default function OrderStatus() {
       {loading && <Loading text="Memuat pesanan..." />}
       {error && <Alert variant="warning">{error}</Alert>}
       {!loading && orders.map(o => (
-        <BuyerOrder key={o.code} order={o} onCancel={setTarget}
+        <BuyerOrder key={o.code} order={o} onCancel={setTarget} onReorder={pesanLagi}
           onRemove={!paramCode ? hapusDariDaftar : undefined}
           onSave={paramCode && !codes.includes(o.code) ? simpanKeDaftar : undefined} />
       ))}

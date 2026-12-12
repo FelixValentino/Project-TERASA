@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { Row, Col, Alert } from 'react-bootstrap'
 import api from '../api.js'
-import { rupiah, kategoriDari, addCode, getCodes } from '../utils.js'
+import { rupiah, kategoriDari, addCode, getCodes, simpanRiwayat } from '../utils.js'
 import Loading from '../components/Loading.jsx'
 import CategoryTabs from '../components/CategoryTabs.jsx'
 import MenuCard from '../components/MenuCard.jsx'
@@ -10,16 +10,21 @@ import CartModal from '../components/CartModal.jsx'
 
 export default function Home() {
   const navigate = useNavigate()
+  const awal = useLocation().state // terisi kalau datang dari tombol "Pesan lagi"
   const [menu, setMenu] = useState([])
   const [cats, setCats] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [active, setActive] = useState('')
-  const [cart, setCart] = useState({}) // { idMenu: jumlah }
-  const [showCart, setShowCart] = useState(false)
+  const [cart, setCart] = useState(awal?.cart || {}) // { idMenu: jumlah }
+  const [showCart, setShowCart] = useState(Boolean(awal?.cart && Object.keys(awal.cart).length))
+  const [info, setInfo] = useState(awal ? { dari: awal.dari, hilang: awal.hilang || [] } : null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const jumlahPesanan = getCodes().length
+
+  // hapus state navigasi supaya keranjang tidak terisi ulang saat halaman di-refresh
+  useEffect(() => { if (awal) navigate('/', { replace: true, state: null }) }, [])
 
   // READ: ambil menu + kategori dari database lewat REST API
   useEffect(() => {
@@ -70,6 +75,7 @@ export default function Home() {
         p_total: total,
       })
       addCode(code) // simpan ke daftar pesanan milikmu (boleh lebih dari satu)
+      simpanRiwayat({ code, name: nama, items: items.map(({ name, price, qty }) => ({ name, price, qty })), total, at: Date.now(), status: 'baru' })
       localStorage.setItem('terasa_name', nama)
       navigate('/pesanan')
     } catch (err) {
@@ -83,6 +89,12 @@ export default function Home() {
   return (
     <section>
       {error && <Alert variant="danger">{error}</Alert>}
+      {info && (
+        <Alert variant={info.hilang.length ? 'warning' : 'success'} dismissible onClose={() => setInfo(null)}>
+          Isi pesanan {info.dari} sudah dimasukkan ke keranjang (harga mengikuti menu saat ini).
+          {info.hilang.length > 0 && ` Tidak tersedia lagi: ${info.hilang.join(', ')}.`}
+        </Alert>
+      )}
       {jumlahPesanan > 0 && (
         <Alert variant="info" className="py-2">
           Kamu punya {jumlahPesanan} pesanan — <Link to="/pesanan">lihat status</Link>

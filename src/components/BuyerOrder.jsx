@@ -4,7 +4,7 @@ import StatusSteps from './StatusSteps.jsx'
 
 // Kartu satu pesanan untuk pembeli.
 // Props: order, dan tombol opsional: onCancel(code), onRemove(code), onSave(code)
-export default function BuyerOrder({ order, onCancel, onRemove, onSave }) {
+export default function BuyerOrder({ order, onCancel, onRemove, onSave, onReorder }) {
   const selesai = ['selesai', 'batal'].includes(order.status)
   return (
     <Card className="mb-3">
@@ -32,6 +32,7 @@ export default function BuyerOrder({ order, onCancel, onRemove, onSave }) {
           {selesai && onRemove && (
             <Button variant="outline-secondary" size="sm" onClick={() => onRemove(order.code)}>Hapus dari daftar</Button>
           )}
+          {selesai && onReorder && <Button size="sm" onClick={() => onReorder(order)}>Pesan lagi</Button>}
           {onSave && <Button variant="outline-primary" size="sm" onClick={() => onSave(order.code)}>Simpan ke daftar saya</Button>}
         </div>
       </Card.Body>

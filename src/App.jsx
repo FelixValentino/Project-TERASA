@@ -8,6 +8,7 @@ import AdminOrders from './pages/AdminOrders.jsx'
 import AdminMenu from './pages/AdminMenu.jsx'
 import MenuFormPage from './pages/MenuFormPage.jsx'
 import AdminCategories from './pages/AdminCategories.jsx'
+import Riwayat from './pages/Riwayat.jsx'
 import AdminStats from './pages/AdminStats.jsx'
 import NotifToasts from './components/NotifToasts.jsx'
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/pesanan" element={<OrderStatus />} />
         <Route path="/pesanan/:code" element={<OrderStatus />} />
+        <Route path="/riwayat" element={<Riwayat />} />
       </Route>
       <Route path="/admin/login" element={<Login />} />
       <Route path="/admin" element={<AdminLayout />}>

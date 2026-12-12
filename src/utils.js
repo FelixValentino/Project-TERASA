@@ -50,3 +50,17 @@ export function compressImage(file, maxSize = 800, quality = 0.8) {
     img.src = url
   })
 }
+
+// Riwayat pesanan pembeli: salinan tiap pesanan disimpan di HP (maksimal 30), terpisah dari daftar "Pesanan Saya"
+const KEY_RIWAYAT = 'terasa_riwayat'
+export const getRiwayat = () => {
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY_RIWAYAT))
+    return Array.isArray(a) ? a : []
+  } catch { return [] }
+}
+const tulisRiwayat = a => { localStorage.setItem(KEY_RIWAYAT, JSON.stringify(a)); return a }
+export const simpanRiwayat = o => tulisRiwayat([o, ...getRiwayat().filter(x => x.code !== o.code)].slice(0, 30))
+export const updateRiwayat = (code, patch) => tulisRiwayat(getRiwayat().map(x => (x.code === code ? { ...x, ...patch } : x)))
+export const hapusRiwayat = code => tulisRiwayat(getRiwayat().filter(x => x.code !== code))
+export const kosongkanRiwayat = () => tulisRiwayat([])
