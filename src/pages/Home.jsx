@@ -42,8 +42,9 @@ export default function Home() {
 
   // Kategori yang punya menu, urut sesuai tabel categories
   const semuaKategori = [...new Set([...cats, ...menu.map(kategoriDari)])]
-  const tabs = semuaKategori.filter(c => menu.some(m => kategoriDari(m) === c))
-  const current = tabs.includes(active) ? active : tabs[0]
+  const kategoriAda = semuaKategori.filter(c => menu.some(m => kategoriDari(m) === c))
+  const tabs = ['Semua', ...kategoriAda] // 'Semua' = tampilan awal, menampilkan seluruh menu
+  const current = tabs.includes(active) ? active : 'Semua'
 
   const tambah = id => setCart(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
   const kurang = id => setCart(prev => {
@@ -56,6 +57,7 @@ export default function Home() {
   const jumlah = items.reduce((sum, i) => sum + i.qty, 0)
   const counts = {}
   items.forEach(i => { counts[kategoriDari(i)] = (counts[kategoriDari(i)] || 0) + i.qty })
+  counts.Semua = jumlah
 
   // CREATE: kirim pesanan (fungsi database place_order membuat kode berurutan)
   async function kirimPesanan(nama) {
@@ -86,19 +88,24 @@ export default function Home() {
           Pesanan terakhirmu: <Link to={`/pesanan/${lastCode}`}><strong>{lastCode}</strong></Link> — lihat statusnya
         </Alert>
       )}
-      {!error && tabs.length === 0 && <p className="text-center text-muted py-5">Belum ada menu.</p>}
+      {!error && menu.length === 0 && <p className="text-center text-muted py-5">Belum ada menu.</p>}
 
-      {tabs.length > 0 && (
+      {menu.length > 0 && (
         <>
           <CategoryTabs tabs={tabs} active={current} counts={counts} onSelect={setActive} />
-          <h2 className="h4">{current}</h2>
-          <Row xs={1} md={2} className="g-2">
-            {menu.filter(m => kategoriDari(m) === current).map(m => (
-              <Col key={m.id}>
-                <MenuCard item={m} qty={cart[m.id] || 0} onAdd={tambah} onRemove={kurang} />
-              </Col>
-            ))}
-          </Row>
+          {/* Tab 'Semua' menampilkan semua kategori; tab lain hanya satu kategori */}
+          {(current === 'Semua' ? kategoriAda : [current]).map(kat => (
+            <div key={kat} className="mb-3">
+              <h2 className="h4">{kat}</h2>
+              <Row xs={1} md={2} className="g-2">
+                {menu.filter(m => kategoriDari(m) === kat).map(m => (
+                  <Col key={m.id}>
+                    <MenuCard item={m} qty={cart[m.id] || 0} onAdd={tambah} onRemove={kurang} />
+                  </Col>
+                ))}
+              </Row>
+            </div>
+          ))}
         </>
       )}
 

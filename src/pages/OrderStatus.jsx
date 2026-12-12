@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Card, Form, Button, Alert, Badge, Table } from 'react-bootstrap'
 import api from '../api.js'
 import { rupiah, STATUS_LABEL, STATUS_BG } from '../utils.js'
@@ -10,8 +10,9 @@ import ConfirmModal from '../components/ConfirmModal.jsx'
 export default function OrderStatus() {
   const { code: paramCode } = useParams()
   const navigate = useNavigate()
-  const code = (paramCode || '').toUpperCase()
-  const [input, setInput] = useState(localStorage.getItem('terasa_code') || '')
+  // Tanpa kode di alamat -> tampilkan pesanan yang terakhir dibuat (tersimpan di HP)
+  const code = (paramCode || localStorage.getItem('terasa_code') || '').toUpperCase()
+  const [input, setInput] = useState('')
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -63,24 +64,21 @@ export default function OrderStatus() {
     if (input.trim()) navigate(`/pesanan/${input.trim().toUpperCase()}`)
   }
 
-  if (!code) {
-    return (
-      <Card className="mt-3"><Card.Body>
-        <h1 className="fs-4">Cek Pesanan</h1>
-        <Form onSubmit={cari} className="d-flex gap-2">
-          <Form.Control value={input} onChange={e => setInput(e.target.value)} placeholder="Masukkan kode, mis. T-001" aria-label="Kode pesanan" />
-          <Button type="submit">Cari</Button>
-        </Form>
-      </Card.Body></Card>
-    )
-  }
-
-  if (loading) return <Loading text="Memuat pesanan..." />
-
   return (
     <section className="mt-3">
+      <Form onSubmit={cari} className="d-flex gap-2 mb-3">
+        <Form.Control value={input} onChange={e => setInput(e.target.value)} placeholder="Cari pesanan lain, mis. T-001" aria-label="Cari kode pesanan" />
+        <Button type="submit" variant="outline-primary">Cari</Button>
+      </Form>
+
+      {!code && (
+        <Card><Card.Body className="text-center text-muted">
+          Kamu belum punya pesanan.<br /><Link to="/">Pilih menu dulu</Link>
+        </Card.Body></Card>
+      )}
+      {loading && <Loading text="Memuat pesanan..." />}
       {error && <Alert variant="warning">{error}</Alert>}
-      {order && (
+      {order && !loading && (
         <Card><Card.Body>
           <div className="text-muted small">Kode pesananmu</div>
           <div className="code-plaque">{order.code}</div>
