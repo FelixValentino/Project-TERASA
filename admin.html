@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terasa Admin</title><link rel="manifest" href="manifest-admin.webmanifest"><meta name="theme-color" content="#e8590c"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body><div class="w">
+<h1>Terasa Admin<small>Khusus penjual</small></h1><div id="app"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const rp=n=>"Rp"+Number(n).toLocaleString("id-ID");const $=id=>document.getElementById(id);
+function el(t,a={},k=[]){const e=document.createElement(t);for(const x in a){if(x==="text")e.textContent=a[x];else if(x==="on")for(const v in a.on)e.addEventListener(v,a.on[v]);else e.setAttribute(x,a[x])}k.forEach(c=>c&&e.append(c));return e}
+let orders=[],menu=[],ch;
+function loginView(msg){const a=$("app");a.textContent="";const em=el("input",{type:"email",placeholder:"Email admin"}),pw=el("input",{type:"password",placeholder:"Password"});
+a.append(el("div",{class:"card",style:"margin-top:16px"},[em,pw,msg?el("div",{class:"mut",text:msg}):null,el("button",{class:"btn",text:"Masuk",on:{click:async()=>{const{error}=await sb.auth.signInWithPassword({email:em.value,password:pw.value});if(error)loginView("Email atau password salah");else start()}}})]))}
+async function loadAll(){const o=await sb.from("orders").select("*").order("created_at");const m=await sb.from("menu").select("*").order("created_at");orders=o.data||[];menu=m.data||[];dash()}
+function dash(){const a=$("app");a.textContent="";
+a.append(el("div",{class:"row",style:"margin:8px 0"},[el("span"),el("button",{class:"btn g s",text:"Keluar",on:{click:async()=>{await sb.auth.signOut();if(ch)sb.removeChannel(ch);loginView()}}})]));
+const act=orders.filter(o=>o.status!=="selesai"&&o.status!=="batal").reverse();a.append(el("h2",{text:"Pesanan masuk ("+act.length+")"}));
+if(!act.length)a.append(el("div",{class:"empty",text:"Belum ada pesanan aktif."}));
+act.forEach(o=>{const nx={baru:["diproses","Proses"],diproses:["siap","Siap diambil"],siap:["selesai","Selesai"]}[o.status];
+a.append(el("div",{class:"card"},[el("div",{class:"row"},[el("b",{text:o.code+" · "+o.customer_name}),el("span",{class:"tag "+o.status,text:o.status})]),
+...o.items.map(i=>el("div",{class:"row mut"},[el("span",{text:i.qty+"× "+i.name}),el("span",{text:rp(i.qty*i.price)})])),
+el("div",{class:"row",style:"margin-top:6px"},[el("span",{class:"mut",text:new Date(o.created_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}),el("b",{text:rp(o.total)})]),
+el("div",{class:"row",style:"margin-top:8px;justify-content:flex-start"},[nx?el("button",{class:"btn s",text:nx[1],on:{click:async()=>{await sb.from("orders").update({status:nx[0]}).eq("id",o.id)}}}):null,el("button",{class:"btn g s",text:"Batalkan",on:{click:async()=>{if(confirm("Batalkan pesanan "+o.code+"?"))await sb.from("orders").update({status:"batal"}).eq("id",o.id)}}})])]))});
+a.append(el("h2",{text:"Kelola menu"}));
+const nm=el("input",{placeholder:"Nama menu"}),pr=el("input",{type:"number",placeholder:"Harga",min:0}),ds=el("input",{placeholder:"Deskripsi (opsional)"});
+a.append(el("div",{class:"card"},[nm,pr,ds,el("button",{class:"btn",text:"Tambah menu",on:{click:async()=>{if(!nm.value.trim()||pr.value==="")return alert("Isi nama dan harga");
+const{error}=await sb.from("menu").insert({name:nm.value.trim(),price:parseInt(pr.value,10),description:ds.value.trim()});if(error)alert("Gagal menambah: "+error.message);else loadAll()}}})]));
+menu.forEach(m=>a.append(el("div",{class:"card row"},[el("div",{},[el("b",{text:m.name}),el("div",{class:"mut",text:rp(m.price)})]),el("div",{class:"row"},[
+el("button",{class:"btn g s",text:m.available?"Tandai habis":"Tersedia",on:{click:async()=>{await sb.from("menu").update({available:!m.available}).eq("id",m.id);loadAll()}}}),
+el("button",{class:"btn g s",text:"Hapus",on:{click:async()=>{if(confirm("Hapus "+m.name+"?")){await sb.from("menu").delete().eq("id",m.id);loadAll()}}}})])])))}
+async function start(){await loadAll();ch=sb.channel("orders").on("postgres_changes",{event:"*",schema:"public",table:"orders"},()=>loadAll()).subscribe()}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+sb.auth.getSession().then(({data})=>data.session?start():loginView());
+</script></body></html>
